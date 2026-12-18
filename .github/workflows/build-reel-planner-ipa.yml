@@ -1,0 +1,62 @@
+name: Build Reel Planner IPA
+
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - mraarif-ipa-build
+    paths:
+      - "reel-planner-ios/**"
+      - ".github/workflows/build-reel-planner-ipa.yml"
+
+jobs:
+  build:
+    name: Build ReelPlanner.ipa
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: reel-planner-ios
+    steps:
+      - name: Code checkout karo
+        uses: actions/checkout@v4
+        with:
+          repository: alhamdulillah227498-design/ai-course
+          ref: mraarif-ipa-build
+
+      - name: Xcode version dikhao
+        run: xcodebuild -version
+
+      - name: XcodeGen install karo
+        run: brew install xcodegen
+
+      - name: Xcode project banao
+        run: xcodegen generate
+
+      - name: App build karo (unsigned)
+        run: |
+          xcodebuild \
+            -project ReelPlanner.xcodeproj \
+            -scheme ReelPlanner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: IPA package karo
+        run: |
+          rm -rf Payload ReelPlanner.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/ReelPlanner.app Payload/
+          zip -r ReelPlanner.ipa Payload
+          ls -lh ReelPlanner.ipa
+
+      - name: IPA artifact upload karo
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReelPlanner-IPA
+          path: reel-planner-ios/ReelPlanner.ipa
+          if-no-files-found: error
