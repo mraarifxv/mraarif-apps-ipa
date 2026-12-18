@@ -13,7 +13,7 @@ name: Build Reel Planner IPA
 jobs:
   build:
     name: Build ReelPlanner.ipa
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: reel-planner-ios
