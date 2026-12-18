@@ -1,0 +1,60 @@
+name: Build MrAarif Store Supabase IPA
+
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-store-supabase-ipa.yml"
+
+jobs:
+  build:
+    name: Build MrAarifStore.ipa
+    runs-on: macos-15-intel
+    defaults:
+      run:
+        working-directory: mraarif-store-ios
+    steps:
+      - name: Code checkout karo
+        uses: actions/checkout@v4
+        with:
+          repository: alhamdulillah227498-design/ai-course
+          ref: mraarif-store-ios
+
+      - name: Xcode version dikhao
+        run: xcodebuild -version
+
+      - name: XcodeGen install karo
+        run: brew install xcodegen
+
+      - name: Xcode project banao
+        run: xcodegen generate
+
+      - name: App build karo (unsigned)
+        run: |
+          xcodebuild \
+            -project MrAarifStore.xcodeproj \
+            -scheme MrAarifStore \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: IPA package karo
+        run: |
+          rm -rf Payload MrAarifStore.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/MrAarifStore.app Payload/
+          zip -r MrAarifStore.ipa Payload
+          ls -lh MrAarifStore.ipa
+
+      - name: IPA artifact upload karo
+        uses: actions/upload-artifact@v4
+        with:
+          name: MrAarifStoreSupabase-IPA
+          path: mraarif-store-ios/MrAarifStore.ipa
+          if-no-files-found: error
