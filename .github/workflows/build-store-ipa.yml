@@ -20,7 +20,7 @@ name: Build MrAarif Store IPA
 jobs:
   build:
     name: Build MrAarifStore.ipa (unsigned)
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - name: Code checkout
         uses: actions/checkout@v4
