@@ -1,0 +1,121 @@
+name: Build YT Trending APK + IPA
+
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-yt-trending.yml"
+
+jobs:
+  apk:
+    name: Build YT-Trending.apk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Source checkout karo
+        uses: actions/checkout@v4
+        with:
+          repository: alhamdulillah227498-design/ai-course
+          ref: yt-trending-app
+
+      - name: Node setup
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Java setup
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gradle setup
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.2.1"
+
+      - name: Icons banao
+        working-directory: yt-trending-app
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 restore_icons.py
+
+      - name: Dependencies + sync
+        working-directory: yt-trending-app
+        run: |
+          npm install --no-audit --no-fund
+          npx cap sync android
+
+      - name: APK build karo
+        working-directory: yt-trending-app/android
+        run: gradle assembleDebug --no-daemon
+
+      - name: APK artifact upload karo
+        run: |
+          cp yt-trending-app/android/app/build/outputs/apk/debug/app-debug.apk YT-Trending.apk
+          ls -lh YT-Trending.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YT-Trending-APK
+          path: YT-Trending.apk
+          if-no-files-found: error
+
+  ipa:
+    name: Build YT-Trending.ipa
+    runs-on: macos-15-intel
+    steps:
+      - name: Source checkout karo
+        uses: actions/checkout@v4
+        with:
+          repository: alhamdulillah227498-design/ai-course
+          ref: yt-trending-app
+
+      - name: Node setup
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Icons banao
+        working-directory: yt-trending-app
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
+          python3 restore_icons.py
+
+      - name: Dependencies + sync
+        working-directory: yt-trending-app
+        run: |
+          npm install --no-audit --no-fund
+          npx cap sync ios
+
+      - name: IPA build karo (unsigned)
+        working-directory: yt-trending-app/ios/App
+        run: |
+          xcodebuild -version
+          pod install
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: IPA package karo
+        working-directory: yt-trending-app/ios/App
+        run: |
+          rm -rf Payload YT-Trending.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r YT-Trending.ipa Payload
+          ls -lh YT-Trending.ipa
+
+      - name: IPA artifact upload karo
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-Trending-IPA
+          path: yt-trending-app/ios/App/YT-Trending.ipa
+          if-no-files-found: error
