@@ -1,0 +1,67 @@
+name: Build MrAarif Prompts IPA
+
+"on":
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-mraarif-prompts-ipa.yml"
+      - "mraarif-prompts-ios/**"
+
+jobs:
+  ipa:
+    name: Build MrAarifPrompts.ipa
+    runs-on: macos-15-intel
+    steps:
+      - name: Source checkout karo
+        uses: actions/checkout@v4
+        with:
+          repository: alhamdulillah227498-design/ai-course
+          ref: mraarif-prompts-ios
+
+      - name: Xcode version dikhao
+        run: xcodebuild -version
+
+      - name: XcodeGen + Pillow install karo
+        run: |
+          brew install xcodegen
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
+
+      - name: App icon banao
+        working-directory: mraarif-prompts-ios
+        run: python3 make_icon.py
+
+      - name: Xcode project banao
+        working-directory: mraarif-prompts-ios
+        run: xcodegen generate
+
+      - name: App build karo (unsigned)
+        working-directory: mraarif-prompts-ios
+        run: |
+          xcodebuild \
+            -project MrAarifPrompts.xcodeproj \
+            -scheme MrAarifPrompts \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: IPA package karo
+        working-directory: mraarif-prompts-ios
+        run: |
+          rm -rf Payload MrAarifPrompts.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/MrAarifPrompts.app Payload/
+          zip -r MrAarifPrompts.ipa Payload
+          ls -lh MrAarifPrompts.ipa
+
+      - name: IPA artifact upload karo
+        uses: actions/upload-artifact@v4
+        with:
+          name: MrAarifPrompts-IPA
+          path: mraarif-prompts-ios/MrAarifPrompts.ipa
+          if-no-files-found: error
