@@ -1,0 +1,30 @@
+name: Build YT Studio IPA
+"on":
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/build-yt-studio-ipa.yml"]
+jobs:
+  ipa:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: alhamdulillah227498-design/ai-course
+          ref: yt-studio-ios
+      - run: |
+          brew install xcodegen
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
+          cd yt-studio-ios
+          python3 make_icon.py
+          xcodegen generate
+          xcodebuild -project YTStudioByMrAarif.xcodeproj -scheme YTStudioByMrAarif -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/YTStudioByMrAarif.app Payload/
+          zip -r YTStudioByMrAarif.ipa Payload
+          ls -lh YTStudioByMrAarif.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YTStudio-IPA
+          path: yt-studio-ios/YTStudioByMrAarif.ipa
+          if-no-files-found: error
