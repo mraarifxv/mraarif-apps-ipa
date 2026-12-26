@@ -6,7 +6,7 @@ name: Build YT Studio IPA
     paths: [".github/workflows/build-yt-studio-ipa.yml"]
 jobs:
   ipa:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
         with:
